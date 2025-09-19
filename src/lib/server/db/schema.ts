@@ -1,9 +1,8 @@
-import cuid2 from '@paralleldrive/cuid2';
-import { sqliteTable, integer, text } from 'drizzle-orm/sqlite-core';
+import { pgTable, integer, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { createInsertSchema } from 'drizzle-zod';
 import { z } from 'zod/v4';
 
-export const user = sqliteTable('user', {
+export const user = pgTable('user', {
 	id: text('id').primaryKey(),
 	age: integer('age'),
 	username: text('username').notNull().unique(),
@@ -12,28 +11,26 @@ export const user = sqliteTable('user', {
 
 export type User = typeof user.$inferSelect;
 
-export const session = sqliteTable('session', {
+export const session = pgTable('session', {
 	id: text('id').primaryKey(),
 	userId: text('user_id')
 		.notNull()
 		.references(() => user.id),
-	expiresAt: integer('expires_at', { mode: 'timestamp' }).notNull()
+	expiresAt: timestamp('expires_at').notNull()
 });
 
 export type Session = typeof session.$inferSelect;
 
-export const medications = sqliteTable('medications', {
-	id: text('id')
-		.primaryKey()
-		.$defaultFn(() => cuid2.createId()),
+export const medications = pgTable('medications', {
+	id: uuid().primaryKey().defaultRandom(),
 	userId: text('user_id')
 		.references(() => user.id)
 		.notNull(),
 	name: text('name').notNull(),
 	intervalHours: integer('interval_hours').notNull(),
-	lastTakenAt: integer('last_taken_at', { mode: 'timestamp' }),
-	takeNextAt: integer('take_next_at', { mode: 'timestamp' }).notNull(),
-	createdAt: integer('created_at', { mode: 'timestamp' }).$defaultFn(() => new Date())
+	lastTakenAt: timestamp('last_taken_at'),
+	takeNextAt: timestamp('take_next_at').notNull(),
+	createdAt: timestamp('created_at').defaultNow()
 });
 
 export const insertMedicationSchema = createInsertSchema(medications, {

@@ -37,7 +37,7 @@
 		"@vitest/browser": "^3.2.3",
 		"daisyui": "^5.1.13",
 		"drizzle-kit": "^0.30.2",
-		"drizzle-orm": "^0.40.0",
+		"drizzle-orm": "^0.40.1",
 		"eslint": "^9.22.0",
 		"eslint-config-prettier": "^10.0.1",
 		"eslint-plugin-storybook": "^9.1.7",
@@ -60,6 +60,7 @@
 		"zod": "^3.25.76"
 	},
 	"dependencies": {
+		"@neondatabase/serverless": "^1.0.1",
 		"@node-rs/argon2": "^2.0.2",
 		"@paralleldrive/cuid2": "^2.2.2",
 		"date-fns": "^4.1.0",
