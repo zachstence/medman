@@ -19,6 +19,10 @@ const takeMedicationSchema = z.object({
 	medicationId: z.cuid2()
 });
 
+const deleteMedicationSchema = z.object({
+	medicationId: z.cuid2()
+});
+
 export const load: PageServerLoad = async () => {
 	const user = requireLogin();
 
@@ -28,9 +32,12 @@ export const load: PageServerLoad = async () => {
 		.where(eq(medications.userId, user.id));
 
 	const createMedicationForm = await superValidate(zod4(createMedicationSchema));
-	const takeMedicationForm = await superValidate(zod4(takeMedicationSchema));
 
-	return { user, medications: userMedications, createMedicationForm, takeMedicationForm };
+	return {
+		user,
+		medications: userMedications,
+		createMedicationForm
+	};
 };
 
 export const actions: Actions = {
@@ -47,7 +54,6 @@ export const actions: Actions = {
 		const user = requireLogin();
 
 		const form = await superValidate(request, zod4(createMedicationSchema));
-		console.log(form);
 
 		if (!form.valid) {
 			return fail(400, { form });
@@ -94,6 +100,22 @@ export const actions: Actions = {
 				lastTakenAt: now,
 				takeNextAt
 			})
+			.where(and(eq(medications.userId, user.id), eq(medications.id, data.medicationId)));
+
+		return message(form, 'Success');
+	},
+	deleteMedication: async ({ request }) => {
+		const user = requireLogin();
+
+		const form = await superValidate(request, zod4(deleteMedicationSchema));
+
+		if (!form.valid) {
+			return fail(400, { form });
+		}
+		const { data } = form;
+
+		await db
+			.delete(medications)
 			.where(and(eq(medications.userId, user.id), eq(medications.id, data.medicationId)));
 
 		return message(form, 'Success');

@@ -10,13 +10,7 @@
 	const { form: createMedicationFormData, enhance: createMedicationFormEnhance } =
 		createMedicationForm;
 
-	const takeMedicationForm = superForm(data.takeMedicationForm);
-	const { form: takeMedicationFormData, enhance: takeMedicationFormEnhance } = takeMedicationForm;
-
 	const maybeS = $derived($createMedicationFormData.hours !== 1 ? 's' : '');
-
-	$inspect('maybeS', maybeS);
-	$inspect($createMedicationFormData);
 </script>
 
 <h1>Hi, {data.user.username}!</h1>
@@ -46,7 +40,7 @@
 				class="input w-16"
 				bind:value={$createMedicationFormData.hours}
 			/>
-			<span class="text-base">hours</span>
+			<span class="text-base">hour{maybeS}</span>
 		</div>
 	</fieldset>
 
@@ -94,9 +88,12 @@
 						</div>
 					</td>
 					<td>
-						<form method="POST" action="?/takeMedication" use:takeMedicationFormEnhance>
+						<form method="POST">
 							<input class="hidden" name="medicationId" value={medication.id} />
-							<button class="btn btn-success" disabled={!canTake}>Take</button>
+							<button class="btn btn-success" formaction="?/takeMedication" disabled={!canTake}
+								>Take</button
+							>
+							<button class="btn btn-error" formaction="?/deleteMedication">Delete</button>
 						</form>
 					</td>
 				</tr>
