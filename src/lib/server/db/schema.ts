@@ -30,13 +30,15 @@ export const medications = sqliteTable('medications', {
 		.references(() => user.id)
 		.notNull(),
 	name: text('name').notNull(),
+	intervalHours: integer('interval_hours').notNull(),
 	lastTakenAt: integer('last_taken_at', { mode: 'timestamp' }),
 	takeNextAt: integer('take_next_at', { mode: 'timestamp' }).notNull(),
 	createdAt: integer('created_at', { mode: 'timestamp' }).$defaultFn(() => new Date())
 });
 
 export const insertMedicationSchema = createInsertSchema(medications, {
-	name: z.string().nonempty()
+	name: z.string().nonempty(),
+	intervalHours: z.number().positive()
 });
 
 export type Medication = typeof medications.$inferSelect;

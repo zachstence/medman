@@ -8,18 +8,29 @@ import { z } from 'zod/v4';
 import { db } from '$lib/server/db';
 import { medications } from '$lib/server/db/schema';
 import { addHours } from 'date-fns';
+import { and, eq } from 'drizzle-orm';
 
 const createMedicationSchema = z.object({
 	name: z.string().nonempty(),
 	hours: z.number().positive()
 });
 
+const takeMedicationSchema = z.object({
+	medicationId: z.cuid2()
+});
+
 export const load: PageServerLoad = async () => {
 	const user = requireLogin();
 
-	const createMedicationForm = await superValidate(zod4(createMedicationSchema));
+	const userMedications = await db
+		.select()
+		.from(medications)
+		.where(eq(medications.userId, user.id));
 
-	return { user, createMedicationForm };
+	const createMedicationForm = await superValidate(zod4(createMedicationSchema));
+	const takeMedicationForm = await superValidate(zod4(takeMedicationSchema));
+
+	return { user, medications: userMedications, createMedicationForm, takeMedicationForm };
 };
 
 export const actions: Actions = {
@@ -39,7 +50,7 @@ export const actions: Actions = {
 		console.log(form);
 
 		if (!form.valid) {
-			fail(400, { form });
+			return fail(400, { form });
 		}
 		const { data } = form;
 
@@ -49,8 +60,41 @@ export const actions: Actions = {
 		await db.insert(medications).values({
 			name: data.name,
 			userId: user.id,
+			intervalHours: data.hours,
 			takeNextAt
 		});
+
+		return message(form, 'Success');
+	},
+	takeMedication: async ({ request }) => {
+		const user = requireLogin();
+
+		const form = await superValidate(request, zod4(takeMedicationSchema));
+
+		if (!form.valid) {
+			return fail(400, { form });
+		}
+		const { data } = form;
+
+		const [medication] = await db
+			.select()
+			.from(medications)
+			.where(and(eq(medications.userId, user.id), eq(medications.id, data.medicationId)))
+			.limit(1);
+		if (!medication) {
+			return fail(404);
+		}
+
+		const now = new Date();
+		const takeNextAt = addHours(now, medication?.intervalHours);
+
+		await db
+			.update(medications)
+			.set({
+				lastTakenAt: now,
+				takeNextAt
+			})
+			.where(and(eq(medications.userId, user.id), eq(medications.id, data.medicationId)));
 
 		return message(form, 'Success');
 	}
