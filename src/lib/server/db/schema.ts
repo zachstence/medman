@@ -1,4 +1,6 @@
 import { sqliteTable, integer, text } from 'drizzle-orm/sqlite-core';
+import { createInsertSchema } from 'drizzle-zod';
+import { z } from 'zod/v4';
 
 export const user = sqliteTable('user', {
 	id: text('id').primaryKey(),
@@ -6,6 +8,8 @@ export const user = sqliteTable('user', {
 	username: text('username').notNull().unique(),
 	passwordHash: text('password_hash').notNull()
 });
+
+export type User = typeof user.$inferSelect;
 
 export const session = sqliteTable('session', {
 	id: text('id').primaryKey(),
@@ -17,4 +21,19 @@ export const session = sqliteTable('session', {
 
 export type Session = typeof session.$inferSelect;
 
-export type User = typeof user.$inferSelect;
+export const medications = sqliteTable('medications', {
+	id: integer('id').primaryKey(),
+	userId: text('user_id')
+		.references(() => user.id)
+		.notNull(),
+	name: text('name').notNull(),
+	lastTakenAt: integer('last_taken_at', { mode: 'timestamp' }),
+	takeNextAt: integer('take_next_at', { mode: 'timestamp' }).notNull(),
+	createdAt: integer('created_at', { mode: 'timestamp' }).$defaultFn(() => new Date())
+});
+
+export const insertMedicationSchema = createInsertSchema(medications, {
+	name: z.string().nonempty()
+});
+
+export type Medication = typeof medications.$inferSelect;
