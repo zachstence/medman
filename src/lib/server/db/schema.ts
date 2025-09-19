@@ -1,3 +1,4 @@
+import cuid2 from '@paralleldrive/cuid2';
 import { sqliteTable, integer, text } from 'drizzle-orm/sqlite-core';
 import { createInsertSchema } from 'drizzle-zod';
 import { z } from 'zod/v4';
@@ -22,7 +23,9 @@ export const session = sqliteTable('session', {
 export type Session = typeof session.$inferSelect;
 
 export const medications = sqliteTable('medications', {
-	id: integer('id').primaryKey(),
+	id: text('id')
+		.primaryKey()
+		.$defaultFn(() => cuid2.createId()),
 	userId: text('user_id')
 		.references(() => user.id)
 		.notNull(),
